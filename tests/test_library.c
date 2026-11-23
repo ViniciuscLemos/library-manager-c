@@ -78,6 +78,11 @@ static void test_search_is_case_insensitive(void) {
 
     CHECK(contains_ignore_case("Clean Code", "N CO"));
     CHECK(!contains_ignore_case("abc", "abcd"));
+    /* accents don't matter either way: nobody types them in a search */
+    CHECK(contains_ignore_case("Memórias Póstumas de Brás Cubas", "memorias postumas"));
+    CHECK(contains_ignore_case("Machado de Assis", "MÁCHADO"));
+    CHECK(contains_ignore_case("Ficção científica", "ficcao"));
+    CHECK(!contains_ignore_case("Dom Casmurro", "casmurra"));
 }
 
 static void test_borrow_and_return(void) {

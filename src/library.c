@@ -149,18 +149,28 @@ const Book *isbn_taken(const Book books[], int total, const char *isbn, int exce
     return NULL;
 }
 
-int contains_ignore_case(const char *text, const char *term) {
-    if (*term == '\0') return 1;
-
-    for (; *text; text++) {
-        const char *t = text, *p = term;
-        while (*t && *p && tolower((unsigned char)*t) == tolower((unsigned char)*p)) {
-            t++;
-            p++;
+/* lower case with the accents of Portuguese (and a few more) taken off: "Memórias" and
+ * "MEMORIAS" both become "memorias". In UTF-8 these letters are two bytes, 0xC3 and one
+ * more, and that second byte says which letter it is (0x80-0x9F upper, 0xA0-0xBF lower) */
+static void fold(char *dest, size_t size, const char *text) {
+    static const char base[] = "aaaaaaaceeeeiiiidnooooo/ouuuuyps";
+    size_t n = 0;
+    for (const unsigned char *s = (const unsigned char *)text; *s && n + 1 < size; s++) {
+        if (s[0] == 0xC3 && s[1] >= 0x80 && s[1] <= 0xBF) {
+            dest[n++] = s[1] == 0xBF ? 'y' : base[(s[1] - 0x80) % 32];  /* 0xBF is ÿ, 0x9F is ß */
+            s++;
+        } else {
+            dest[n++] = (char)tolower(*s);
         }
-        if (*p == '\0') return 1;
     }
-    return 0;
+    dest[n] = '\0';
+}
+
+int contains_ignore_case(const char *text, const char *term) {
+    char t[MAX_TITLE * 2], p[MAX_TITLE * 2];
+    fold(t, sizeof t, text);
+    fold(p, sizeof p, term);
+    return strstr(t, p) != NULL;
 }
 
 /* Cuts the text at `width` characters and pads it with spaces.

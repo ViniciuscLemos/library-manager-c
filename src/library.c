@@ -426,6 +426,25 @@ int borrowed_books(const Book books[], int total, int results[]) {
     return count;
 }
 
+/* the books nobody took home yet, oldest first: the ones to show off or give away */
+int never_borrowed(const Book books[], int total, int results[]) {
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        if (books[i].times_borrowed == 0 && books[i].available) results[count++] = i;
+    }
+    /* insertion sort by year: a few hundred books at most, and it keeps ties in ID order */
+    for (int i = 1; i < count; i++) {
+        int current = results[i];
+        int j = i - 1;
+        while (j >= 0 && books[results[j]].year > books[current].year) {
+            results[j + 1] = results[j];
+            j--;
+        }
+        results[j + 1] = current;
+    }
+    return count;
+}
+
 void report_borrowed(const Book books[], int total) {
     int results[MAX_BOOKS];
     int count = borrowed_books(books, total, results);
@@ -463,6 +482,17 @@ void report_most_borrowed(const Book books[], int total) {
                i + 1, sorted[i]->times_borrowed,
                sorted[i]->title, sorted[i]->author);
     }
+
+    /* the other end of the ranking, up to 5, so a long collection doesn't scroll away */
+    int idle[MAX_BOOKS];
+    int count = never_borrowed(books, total, idle);
+    if (count == 0) return;
+    printf("\n--- NEVER BORROWED (%d) ---\n", count);
+    for (int i = 0; i < count && i < 5; i++) {
+        const Book *b = &books[idle[i]];
+        printf("  [%d] %s - %s (%d)\n", b->id, b->title, b->author, b->year);
+    }
+    if (count > 5) printf("  ... and %d more\n", count - 5);
 }
 
 /* how many books each genre has, most first. "Fantasy" and "fantasy" are the same genre,

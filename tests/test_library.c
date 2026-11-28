@@ -244,6 +244,20 @@ static void test_borrowed_books(void) {
     CHECK(results[0] == 2);
 }
 
+static void test_never_borrowed(void) {
+    int total = fill();
+    int results[MAX_BOOKS];
+    CHECK(never_borrowed(collection, total, results) == total);
+    /* oldest first */
+    for (int i = 1; i < total; i++) CHECK(collection[results[i - 1]].year <= collection[results[i]].year);
+    borrow_book(collection, total, collection[0].id);
+    CHECK(never_borrowed(collection, total, results) == total - 1);
+    /* once returned it was still borrowed once, so it stays off the list */
+    return_book(collection, total, collection[0].id);
+    CHECK(never_borrowed(collection, total, results) == total - 1);
+    for (int i = 0; i < total - 1; i++) CHECK(results[i] != 0);
+}
+
 static void test_isbn_taken_skips_the_book_itself(void) {
     int total = fill();
     snprintf(collection[0].isbn, MAX_ISBN, "978-0132350884");
@@ -281,6 +295,7 @@ int main(void) {
     test_sort_orders();
     test_export_csv();
     test_borrowed_books();
+    test_never_borrowed();
     test_isbn_taken_skips_the_book_itself();
     test_count_genres();
 

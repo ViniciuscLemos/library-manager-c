@@ -75,6 +75,11 @@ static void test_search_is_case_insensitive(void) {
     snprintf(collection[2].genre, MAX_GENRE, "Brazilian literature");
     CHECK(search_books(collection, total, FIELD_GENRE, "LITERATURE", r) == 2 && r[0] == 1);
     CHECK(search_books(collection, total, FIELD_TITLE, "", r) == 3);
+    /* words in any order, each one somewhere in the title */
+    CHECK(search_books(collection, total, FIELD_TITLE, "casmurro dom", r) == 1 && r[0] == 1);
+    CHECK(search_books(collection, total, FIELD_TITLE, "  memorias   bras ", r) == 1 && r[0] == 2);
+    CHECK(search_books(collection, total, FIELD_TITLE, "dom code", r) == 0);
+    CHECK(search_books(collection, total, FIELD_AUTHOR, "assis machado", r) == 2);
 
     CHECK(contains_ignore_case("Clean Code", "N CO"));
     CHECK(!contains_ignore_case("abc", "abcd"));

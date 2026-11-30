@@ -210,6 +210,17 @@ void format_column(char *dest, const char *text, int width) {
 }
 
 /* fills results[] with the indexes found and returns how many were found */
+/* every word of the term somewhere in the text, in any order: "casmurro dom" and
+ * "memorias bras" find the book, the way people half remember a title */
+static int has_every_word(const char *text, const char *term) {
+    char words[MAX_TITLE];
+    snprintf(words, sizeof words, "%s", term);
+    for (char *word = strtok(words, " \t"); word != NULL; word = strtok(NULL, " \t")) {
+        if (!contains_ignore_case(text, word)) return 0;
+    }
+    return 1;
+}
+
 int search_books(const Book books[], int total, SearchField field,
                  const char *term, int results[]) {
     int count = 0;
@@ -217,7 +228,7 @@ int search_books(const Book books[], int total, SearchField field,
         const char *text = field == FIELD_AUTHOR ? books[i].author
                          : field == FIELD_GENRE  ? books[i].genre
                          : books[i].title;
-        if (contains_ignore_case(text, term)) {
+        if (has_every_word(text, term)) {
             results[count++] = i;
         }
     }

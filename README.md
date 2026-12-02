@@ -31,6 +31,7 @@ make test
 
 - add, edit and remove books (a second book with the same ISBN is refused, with or without the dashes, when adding or editing, and removing shows the title and asks first)
 - list all books, by id, title, author or year (title and author ignore upper/lower case)
+- the books from a period (from one year to another, oldest first)
 - search by title, author or genre (ignoring case and accents, so "memorias" finds "Memórias", and with the words in any order, so "casmurro dom" finds "Dom Casmurro"), or find one book by its ISBN
 - borrow and return
 - reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has)

@@ -263,6 +263,18 @@ static void test_never_borrowed(void) {
     for (int i = 0; i < total - 1; i++) CHECK(results[i] != 0);
 }
 
+static void test_books_between(void) {
+    int total = fill();
+    int results[MAX_BOOKS];
+    /* Clean Code is 2008, the two by Machado are 1899 and 1881 */
+    CHECK(books_between(collection, total, 1800, 1900, results) == 2);
+    CHECK(collection[results[0]].year == 1881 && collection[results[1]].year == 1899);
+    /* both ends count, and the years can come the other way round */
+    CHECK(books_between(collection, total, 2008, 1899, results) == 2);
+    CHECK(collection[results[0]].year == 1899 && collection[results[1]].year == 2008);
+    CHECK(books_between(collection, total, 1900, 2000, results) == 0);
+}
+
 static void test_isbn_taken_skips_the_book_itself(void) {
     int total = fill();
     snprintf(collection[0].isbn, MAX_ISBN, "978-0132350884");
@@ -301,6 +313,7 @@ int main(void) {
     test_export_csv();
     test_borrowed_books();
     test_never_borrowed();
+    test_books_between();
     test_isbn_taken_skips_the_book_itself();
     test_count_genres();
 

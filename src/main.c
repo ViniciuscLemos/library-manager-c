@@ -64,6 +64,23 @@ static void screen_search(SearchField field) {
     }
 }
 
+static void screen_years(void) {
+    int results[MAX_BOOKS];
+    int from = read_int("From the year", 1000, 2100);
+    int to = read_int("To the year", 1000, 2100);
+    int count = books_between(collection, book_count, from, to, results);
+    if (count == 0) {
+        printf("No books from that period.\n");
+        return;
+    }
+    printf("\n%d book(s):\n", count);
+    for (int i = 0; i < count; i++) {
+        const Book *b = &collection[results[i]];
+        printf("  %d  [%d] %s - %s (%s)\n", b->year, b->id, b->title, b->author,
+               b->available ? "Available" : "Borrowed");
+    }
+}
+
 /* the ISBN on the back cover, typed with or without the dashes */
 static void screen_isbn(void) {
     char isbn[MAX_ISBN * 2];
@@ -120,9 +137,10 @@ int main(void) {
         printf("13. Export to CSV\n");
         printf("14. Borrowed books\n");
         printf("15. Find by ISBN\n");
+        printf("16. Books from a period\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 15);
+        option = read_int("Choose", 0, 16);
 
         switch (option) {
             case 1:
@@ -212,6 +230,10 @@ int main(void) {
 
             case 15:
                 screen_isbn();
+                break;
+
+            case 16:
+                screen_years();
                 break;
 
             case 0:

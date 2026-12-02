@@ -437,13 +437,8 @@ int borrowed_books(const Book books[], int total, int results[]) {
     return count;
 }
 
-/* the books nobody took home yet, oldest first: the ones to show off or give away */
-int never_borrowed(const Book books[], int total, int results[]) {
-    int count = 0;
-    for (int i = 0; i < total; i++) {
-        if (books[i].times_borrowed == 0 && books[i].available) results[count++] = i;
-    }
-    /* insertion sort by year: a few hundred books at most, and it keeps ties in ID order */
+/* insertion sort by year: a few hundred books at most, and it keeps ties in ID order */
+static void sort_by_year(const Book books[], int results[], int count) {
     for (int i = 1; i < count; i++) {
         int current = results[i];
         int j = i - 1;
@@ -453,6 +448,31 @@ int never_borrowed(const Book books[], int total, int results[]) {
         }
         results[j + 1] = current;
     }
+}
+
+/* the books nobody took home yet, oldest first: the ones to show off or give away */
+int never_borrowed(const Book books[], int total, int results[]) {
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        if (books[i].times_borrowed == 0 && books[i].available) results[count++] = i;
+    }
+    sort_by_year(books, results, count);
+    return count;
+}
+
+/* the books published from one year to another (both included), oldest first, for things
+ * like "what do we have from the 1800s". The years can come in either order */
+int books_between(const Book books[], int total, int from, int to, int results[]) {
+    if (from > to) {
+        int swap = from;
+        from = to;
+        to = swap;
+    }
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        if (books[i].year >= from && books[i].year <= to) results[count++] = i;
+    }
+    sort_by_year(books, results, count);
     return count;
 }
 

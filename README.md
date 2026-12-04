@@ -34,7 +34,7 @@ make test
 - the books from a period (from one year to another, oldest first)
 - search by title, author or genre (ignoring case and accents, so "memorias" finds "Memórias", and with the words in any order, so "casmurro dom" finds "Dom Casmurro"), or find one book by its ISBN
 - borrow and return
-- reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has)
+- reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has, and the authors it has the most books by)
 - export everything to `library.csv`, which opens straight in Excel or Google Sheets (with the accents right)
 
 The first time it runs, it already adds 3 sample books.

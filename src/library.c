@@ -526,29 +526,43 @@ void report_most_borrowed(const Book books[], int total) {
     if (count > 5) printf("  ... and %d more\n", count - 5);
 }
 
-/* how many books each genre has, most first. "Fantasy" and "fantasy" are the same genre,
- * written the way it first showed up; books without a genre aren't counted.
- * Returns how many genres went into genres[] and counts[] */
-int count_genres(const Book books[], int total, const char *genres[], int counts[]) {
+static const char *genre_of(const Book *b)  { return b->genre; }
+static const char *author_of(const Book *b) { return b->author; }
+
+/* how many books have each value of a field, most first. "Fantasy" and "fantasy" are the
+ * same, written the way it first showed up; an empty field isn't counted. Ties keep the
+ * order they first showed up in. Returns how many went into names[] and counts[] */
+static int count_by(const Book books[], int total, const char *(*field)(const Book *),
+                    const char *names[], int counts[]) {
     int found = 0;
     for (int i = 0; i < total; i++) {
-        if (books[i].genre[0] == '\0') continue;
+        const char *value = field(&books[i]);
+        if (value[0] == '\0') continue;
         int g = 0;
-        while (g < found && compare_ignore_case(genres[g], books[i].genre) != 0) g++;
+        while (g < found && compare_ignore_case(names[g], value) != 0) g++;
         if (g == found) {
-            genres[found] = books[i].genre;
+            names[found] = value;
             counts[found++] = 0;
         }
         counts[g]++;
     }
-    /* a few genres at most, so a simple insertion sort is plenty */
+    /* a few dozen names at most, so a simple insertion sort is plenty */
     for (int i = 1; i < found; i++) {
         for (int j = i; j > 0 && counts[j] > counts[j - 1]; j--) {
             int c = counts[j]; counts[j] = counts[j - 1]; counts[j - 1] = c;
-            const char *n = genres[j]; genres[j] = genres[j - 1]; genres[j - 1] = n;
+            const char *n = names[j]; names[j] = names[j - 1]; names[j - 1] = n;
         }
     }
     return found;
+}
+
+int count_genres(const Book books[], int total, const char *genres[], int counts[]) {
+    return count_by(books, total, genre_of, genres, counts);
+}
+
+/* the authors the collection has the most books by, for the summary */
+int count_authors(const Book books[], int total, const char *authors[], int counts[]) {
+    return count_by(books, total, author_of, authors, counts);
 }
 
 void report_summary(const Book books[], int total) {
@@ -579,6 +593,17 @@ void report_summary(const Book books[], int total) {
         printf("  By genre:\n");
         for (int i = 0; i < found && i < 5; i++) printf("    %-22s %d\n", genres[i], counts[i]);
         if (found > 5) printf("    ... and %d more\n", found - 5);
+    }
+
+    /* only authors with more than one book: a list of everyone with 1 says nothing */
+    const char *authors[MAX_BOOKS];
+    int books_by[MAX_BOOKS];
+    int authors_found = count_authors(books, total, authors, books_by);
+    if (authors_found > 0 && books_by[0] > 1) {
+        printf("  Most books by:\n");
+        for (int i = 0; i < authors_found && i < 3 && books_by[i] > 1; i++) {
+            printf("    %-22s %d\n", authors[i], books_by[i]);
+        }
     }
 }
 

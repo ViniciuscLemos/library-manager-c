@@ -299,6 +299,20 @@ static void test_count_genres(void) {
     CHECK(count_genres(collection, total, genres, counts) == 1);
 }
 
+static void test_count_authors(void) {
+    int total = fill();
+    const char *authors[MAX_BOOKS];
+    int counts[MAX_BOOKS];
+    /* the two by Machado de Assis come first */
+    CHECK(count_authors(collection, total, authors, counts) == 2);
+    CHECK(strcmp(authors[0], "Machado de Assis") == 0 && counts[0] == 2);
+    CHECK(strcmp(authors[1], "Robert C. Martin") == 0 && counts[1] == 1);
+    /* case doesn't make it another author */
+    snprintf(collection[2].author, MAX_AUTHOR, "MACHADO DE ASSIS");
+    CHECK(count_authors(collection, total, authors, counts) == 2);
+    CHECK(counts[0] == 2);
+}
+
 int main(void) {
     test_add_generates_ids();
     test_same_isbn_is_refused();
@@ -316,6 +330,7 @@ int main(void) {
     test_books_between();
     test_isbn_taken_skips_the_book_itself();
     test_count_genres();
+    test_count_authors();
 
     printf("\nResult: %d check(s) passed, %d failed.\n", passed, failed);
     return failed == 0 ? 0 : 1;

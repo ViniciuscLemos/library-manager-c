@@ -313,6 +313,42 @@ static void test_count_authors(void) {
     CHECK(counts[0] == 2);
 }
 
+static void test_import_csv(void) {
+    const char *file = "test_import.csv";
+    int total = fill();
+    snprintf(collection[0].isbn, MAX_ISBN, "%s", "9780132350884");
+    FILE *f = fopen(file, "wb");
+    /* columns in another order, some missing; a quoted comma, doubled quotes, an empty line */
+    fputs("Year, Title ,Author,ISBN\n"
+          "1949,1984,George Orwell,978-0451524935\n"
+          ",\"\",Nobody,\n"
+          "2008,\"Clean Code, again\",Someone,978-0132350884\n"
+          "\n"
+          "1954,\"The \"\"Lord\"\" of the Rings\",J. R. R. Tolkien,\r\n", f);
+    fclose(f);
+
+    int skipped = 0;
+    CHECK(import_csv(file, collection, &total, &skipped) == 2);
+    CHECK(skipped == 2);  /* no title, and the ISBN of Clean Code */
+    CHECK(total == 5);
+    CHECK(strcmp(collection[3].title, "1984") == 0 && collection[3].year == 1949 && collection[3].id == 4);
+    CHECK(strcmp(collection[4].title, "The \"Lord\" of the Rings") == 0);
+    CHECK(strcmp(collection[4].author, "J. R. R. Tolkien") == 0 && collection[4].available == 1);
+
+    /* what export_csv writes comes back in */
+    CHECK(export_csv(file, collection, total) == 1);
+    int again = 0;
+    CHECK(import_csv(file, loaded, &again, &skipped) == 5 && skipped == 0);
+    CHECK(strcmp(loaded[2].title, "Memórias Póstumas de Brás Cubas") == 0 && loaded[2].year == 1881);
+
+    f = fopen(file, "wb");
+    fputs("name,author\nX,Y\n", f);
+    fclose(f);
+    CHECK(import_csv(file, loaded, &again, &skipped) == -1);
+    remove(file);
+    CHECK(import_csv("no/such/file.csv", loaded, &again, &skipped) == -1);
+}
+
 int main(void) {
     test_add_generates_ids();
     test_same_isbn_is_refused();
@@ -331,6 +367,7 @@ int main(void) {
     test_isbn_taken_skips_the_book_itself();
     test_count_genres();
     test_count_authors();
+    test_import_csv();
 
     printf("\nResult: %d check(s) passed, %d failed.\n", passed, failed);
     return failed == 0 ? 0 : 1;

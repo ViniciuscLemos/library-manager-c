@@ -36,6 +36,7 @@ make test
 - borrow and return
 - reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has, and the authors it has the most books by)
 - export everything to `library.csv`, which opens straight in Excel or Google Sheets (with the accents right)
+- import books from a CSV: the exported file, or a list typed in a spreadsheet with a header line (only `title` is required; `author`, `isbn`, `genre` and `year` in any order). Lines without a title or with an ISBN already in the collection are skipped and counted
 
 The first time it runs, it already adds 3 sample books.
 

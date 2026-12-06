@@ -95,6 +95,23 @@ static void screen_isbn(void) {
            b->genre, b->isbn, b->available ? "Available" : "Borrowed", b->times_borrowed);
 }
 
+/* a list typed in a spreadsheet, or a library.csv from another computer */
+static void screen_import(void) {
+    char path[256];
+    read_string("CSV file (Enter for " CSV_FILE ")", path, (int)sizeof path);
+    if (path[0] == '\0') snprintf(path, sizeof path, "%s", CSV_FILE);
+    int skipped;
+    int added = import_csv(path, collection, &book_count, &skipped);
+    if (added < 0) {
+        printf("Couldn't read %s, or it has no \"title\" column in the first line.\n", path);
+        return;
+    }
+    if (added > 0) save_books(DB_FILE, collection, book_count);
+    printf("\n%d book(s) added.", added);
+    if (skipped > 0) printf(" %d line(s) skipped: no title, an ISBN already here, or the collection is full.", skipped);
+    printf("\n");
+}
+
 int main(void) {
     int *total = &book_count;
     int option = -1;
@@ -138,9 +155,10 @@ int main(void) {
         printf("14. Borrowed books\n");
         printf("15. Find by ISBN\n");
         printf("16. Books from a period\n");
+        printf("17. Import from CSV\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 16);
+        option = read_int("Choose", 0, 17);
 
         switch (option) {
             case 1:
@@ -234,6 +252,10 @@ int main(void) {
 
             case 16:
                 screen_years();
+                break;
+
+            case 17:
+                screen_import();
                 break;
 
             case 0:

@@ -50,6 +50,7 @@ typedef enum {
 int   load_books(const char *path, Book books[], int *total);
 int   save_books(const char *path, const Book books[], int total);
 int   export_csv(const char *path, const Book books[], int total);
+int   import_csv(const char *path, Book books[], int *total, int *skipped);
 
 /* operations (no printf/scanf, so they can be tested) */
 int   add_book(Book books[], int *total, const Book *data);

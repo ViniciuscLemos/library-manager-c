@@ -79,6 +79,110 @@ int export_csv(const char *path, const Book books[], int total) {
     return fclose(f) == 0;
 }
 
+/* splits a CSV line in place: a comma between quotes stays in the field and "" is one quote.
+ * Returns how many fields went into fields[] (at most max) */
+static int csv_split(char *line, char *fields[], int max) {
+    int count = 0;
+    char *read = line, *write = line;
+    while (count < max) {
+        fields[count++] = write;
+        int quoted = (*read == '"');
+        if (quoted) read++;
+        while (*read) {
+            if (quoted && *read == '"') {
+                if (read[1] == '"') { *write++ = '"'; read += 2; continue; }
+                quoted = 0;
+                read++;
+                continue;
+            }
+            if (!quoted && *read == ',') break;
+            *write++ = *read++;
+        }
+        int more = (*read == ',');
+        *write++ = '\0';  /* write never gets ahead of read, so this is safe */
+        if (!more) break;
+        read++;
+    }
+    return count;
+}
+
+static char *trim(char *text) {
+    while (isspace((unsigned char)*text)) text++;
+    char *end = text + strlen(text);
+    while (end > text && isspace((unsigned char)end[-1])) *--end = '\0';
+    return text;
+}
+
+static int compare_ignore_case(const char *a, const char *b);
+
+static int csv_column(char *names[], int count, const char *wanted) {
+    for (int i = 0; i < count; i++) {
+        if (compare_ignore_case(names[i], wanted) == 0) return i;
+    }
+    return -1;
+}
+
+static void csv_copy(char *dest, int size, char *fields[], int count, int column) {
+    snprintf(dest, (size_t)size, "%s", column >= 0 && column < count ? fields[column] : "");
+}
+
+/* adds the books of a CSV with a header line. The file export_csv writes works, and so does
+ * a sheet typed by hand with only some of the columns, in any order (title, author, isbn,
+ * genre, year). Every book comes in as available, with a new id. Lines without a title or
+ * with an ISBN the collection already has are skipped and counted in *skipped.
+ * Returns how many were added, or -1 if the file can't be read or has no title column */
+int import_csv(const char *path, Book books[], int *total, int *skipped) {
+    enum { MAX_COLUMNS = 16 };
+    char header[1024], line[2048];
+    char *names[MAX_COLUMNS], *fields[MAX_COLUMNS];
+    *skipped = 0;
+
+    FILE *f = fopen(path, "rb");
+    if (f == NULL) return -1;
+    if (fgets(header, sizeof header, f) == NULL) {
+        fclose(f);
+        return -1;
+    }
+    char *start = header;
+    if (strncmp(start, "\xEF\xBB\xBF", 3) == 0) start += 3;  /* the BOM Excel likes */
+    start[strcspn(start, "\r\n")] = '\0';
+    int columns = csv_split(start, names, MAX_COLUMNS);
+    for (int i = 0; i < columns; i++) names[i] = trim(names[i]);
+
+    int title = csv_column(names, columns, "title");
+    int author = csv_column(names, columns, "author");
+    int isbn = csv_column(names, columns, "isbn");
+    int genre = csv_column(names, columns, "genre");
+    int year = csv_column(names, columns, "year");
+    if (title < 0) {
+        fclose(f);
+        return -1;
+    }
+
+    int added = 0;
+    while (fgets(line, sizeof line, f) != NULL) {
+        line[strcspn(line, "\r\n")] = '\0';
+        if (trim(line)[0] == '\0') continue;  /* the empty line at the end of a sheet */
+        int count = csv_split(line, fields, MAX_COLUMNS);
+        for (int i = 0; i < count; i++) fields[i] = trim(fields[i]);
+
+        Book b = {0};
+        csv_copy(b.title, MAX_TITLE, fields, count, title);
+        csv_copy(b.author, MAX_AUTHOR, fields, count, author);
+        csv_copy(b.isbn, MAX_ISBN, fields, count, isbn);
+        csv_copy(b.genre, MAX_GENRE, fields, count, genre);
+        if (year >= 0 && year < count) b.year = atoi(fields[year]);
+
+        if (b.title[0] == '\0' || add_book(books, total, &b) <= 0) {
+            (*skipped)++;
+            continue;
+        }
+        added++;
+    }
+    fclose(f);
+    return added;
+}
+
 int add_book(Book books[], int *total, const Book *data) {
     if (*total >= MAX_BOOKS) {
         return ERR_FULL;

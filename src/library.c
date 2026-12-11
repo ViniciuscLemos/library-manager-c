@@ -580,6 +580,30 @@ int books_between(const Book books[], int total, int from, int to, int results[]
     return count;
 }
 
+/*
+ * "Something to read": one book that's on the shelf now, from the genre typed (any genre
+ * when it's empty). Among those, the ones borrowed the fewest times come first, so it
+ * doesn't keep offering the same famous book. `lucky` is a random number from the caller,
+ * which keeps this function testable. Returns the index, or -1 when nothing fits.
+ */
+int suggest_book(const Book books[], int total, const char *genre, int lucky) {
+    int least = -1;
+    for (int i = 0; i < total; i++) {
+        if (!books[i].available) continue;
+        if (genre[0] != '\0' && !contains_ignore_case(books[i].genre, genre)) continue;
+        if (least < 0 || books[i].times_borrowed < least) least = books[i].times_borrowed;
+    }
+    if (least < 0) return -1;
+    int picks[MAX_BOOKS];
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        if (!books[i].available || books[i].times_borrowed != least) continue;
+        if (genre[0] != '\0' && !contains_ignore_case(books[i].genre, genre)) continue;
+        picks[count++] = i;
+    }
+    return picks[(unsigned)lucky % (unsigned)count];
+}
+
 void report_borrowed(const Book books[], int total) {
     int results[MAX_BOOKS];
     int count = borrowed_books(books, total, results);

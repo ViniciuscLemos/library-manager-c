@@ -1,4 +1,5 @@
 #include "library.h"
+#include <time.h>
 
 /* static so it doesn't go on the stack (it's about 300 KB) */
 static Book collection[MAX_BOOKS];
@@ -81,6 +82,20 @@ static void screen_years(void) {
     }
 }
 
+/* a book on the shelf now, picked at random among the least borrowed */
+static void screen_suggest(void) {
+    char genre[MAX_GENRE];
+    read_string("Genre (Enter for any)", genre, (int)sizeof genre);
+    int i = suggest_book(collection, book_count, genre, rand());
+    if (i < 0) {
+        printf("No available book%s%s.\n", genre[0] ? " in " : "", genre);
+        return;
+    }
+    const Book *b = &collection[i];
+    printf("\n  How about [%d] %s - %s (%d)?\n", b->id, b->title, b->author, b->year);
+    printf("  %s, borrowed %d time(s). Option 6 borrows it.\n", b->genre[0] ? b->genre : "No genre", b->times_borrowed);
+}
+
 /* the ISBN on the back cover, typed with or without the dashes */
 static void screen_isbn(void) {
     char isbn[MAX_ISBN * 2];
@@ -121,6 +136,7 @@ int main(void) {
     printf("  SYSTEM\n");
     printf("=================================\n");
 
+    srand((unsigned)time(NULL));
     int loaded = load_books(DB_FILE, collection, total);
     if (loaded == 1) {
         printf("Data loaded: %d book(s) in the collection.\n", *total);
@@ -156,9 +172,10 @@ int main(void) {
         printf("15. Find by ISBN\n");
         printf("16. Books from a period\n");
         printf("17. Import from CSV\n");
+        printf("18. Something to read\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 17);
+        option = read_int("Choose", 0, 18);
 
         switch (option) {
             case 1:
@@ -256,6 +273,10 @@ int main(void) {
 
             case 17:
                 screen_import();
+                break;
+
+            case 18:
+                screen_suggest();
                 break;
 
             case 0:

@@ -275,6 +275,28 @@ static void test_books_between(void) {
     CHECK(books_between(collection, total, 1900, 2000, results) == 0);
 }
 
+static void test_suggest_book(void) {
+    int total = fill();
+    snprintf(collection[0].genre, MAX_GENRE, "Technology");
+    snprintf(collection[1].genre, MAX_GENRE, "Literatura");
+    snprintf(collection[2].genre, MAX_GENRE, "Literatura");
+    collection[1].times_borrowed = 4;
+    /* among the novels, the one borrowed less, whatever the luck */
+    CHECK(suggest_book(collection, total, "literatura", 0) == 2);
+    CHECK(suggest_book(collection, total, "LITERATURA", 7) == 2);
+    /* borrowed right now: off the list, so the other one comes up */
+    collection[2].available = 0;
+    CHECK(suggest_book(collection, total, "literatura", 3) == 1);
+    /* any genre: Clean Code was never borrowed, the novel 4 times */
+    CHECK(suggest_book(collection, total, "", 5) == 0);
+    /* a tie is broken by the luck number, negative ones too */
+    collection[1].times_borrowed = 0;
+    CHECK(suggest_book(collection, total, "", 0) == 0);
+    CHECK(suggest_book(collection, total, "", 1) == 1);
+    CHECK(suggest_book(collection, total, "", -1) == 1);
+    CHECK(suggest_book(collection, total, "poetry", 0) == -1);
+}
+
 static void test_isbn_taken_skips_the_book_itself(void) {
     int total = fill();
     snprintf(collection[0].isbn, MAX_ISBN, "978-0132350884");
@@ -365,6 +387,7 @@ int main(void) {
     test_never_borrowed();
     test_books_between();
     test_isbn_taken_skips_the_book_itself();
+    test_suggest_book();
     test_count_genres();
     test_count_authors();
     test_import_csv();

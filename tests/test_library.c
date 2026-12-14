@@ -249,6 +249,25 @@ static void test_borrowed_books(void) {
     CHECK(results[0] == 2);
 }
 
+static void test_possible_copies(void) {
+    int total = fill();
+    int first[MAX_BOOKS], second[MAX_BOOKS];
+    CHECK(possible_copies(collection, total, first, second) == 0);
+
+    /* same book typed again in another case, without the accents and with a dot at the end */
+    Book again = new_book("MEMORIAS postumas de Bras Cubas.", "machado de assis", 1881);
+    add_book(collection, &total, &again);
+    /* same title by someone else is a different book */
+    Book other = new_book("Clean Code", "Someone Else", 2020);
+    add_book(collection, &total, &other);
+    Book third = new_book("Dom  Casmurro", "Machado de Assis", 1899);
+    add_book(collection, &total, &third);
+
+    CHECK(possible_copies(collection, total, first, second) == 2);
+    CHECK(first[0] == 2 && second[0] == 3);
+    CHECK(first[1] == 1 && second[1] == 5);
+}
+
 static void test_never_borrowed(void) {
     int total = fill();
     int results[MAX_BOOKS];
@@ -385,6 +404,7 @@ int main(void) {
     test_export_csv();
     test_borrowed_books();
     test_never_borrowed();
+    test_possible_copies();
     test_books_between();
     test_isbn_taken_skips_the_book_itself();
     test_suggest_book();

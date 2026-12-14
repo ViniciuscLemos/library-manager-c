@@ -65,6 +65,7 @@ int   return_book(Book books[], int total, int id);
 int   contains_ignore_case(const char *text, const char *term);
 int   borrowed_books(const Book books[], int total, int results[]);
 int   never_borrowed(const Book books[], int total, int results[]);
+int   possible_copies(const Book books[], int total, int first[], int second[]);
 int   books_between(const Book books[], int total, int from, int to, int results[]);
 int   suggest_book(const Book books[], int total, const char *genre, int lucky);
 int   count_genres(const Book books[], int total, const char *genres[], int counts[]);

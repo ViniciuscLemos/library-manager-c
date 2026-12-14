@@ -564,6 +564,40 @@ int never_borrowed(const Book books[], int total, int results[]) {
     return count;
 }
 
+/* title or author without case, accents, spaces and punctuation: "Dom Casmurro",
+ * "dom casmurro." and "Dom  Casmurro" all become "domcasmurro" */
+static void squeeze(char *dest, size_t size, const char *text) {
+    char folded[MAX_TITLE * 2];
+    fold(folded, sizeof folded, text);
+    size_t n = 0;
+    for (const char *p = folded; *p && n + 1 < size; p++) {
+        if (isalnum((unsigned char)*p)) dest[n++] = *p;
+    }
+    dest[n] = '\0';
+}
+
+/* Books that look like the same one entered twice: same title and same author, ignoring
+ * case, accents and punctuation. The ISBN check doesn't catch these when one of them came
+ * without ISBN (an import from a spreadsheet, usually). Each later book is paired with the
+ * first one it matches, first[k] and second[k] are indexes; returns how many pairs */
+int possible_copies(const Book books[], int total, int first[], int second[]) {
+    static char titles[MAX_BOOKS][MAX_TITLE], authors[MAX_BOOKS][MAX_AUTHOR];
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        squeeze(titles[i], sizeof titles[i], books[i].title);
+        squeeze(authors[i], sizeof authors[i], books[i].author);
+        for (int j = 0; j < i; j++) {
+            if (strcmp(titles[i], titles[j]) == 0 && strcmp(authors[i], authors[j]) == 0) {
+                first[count] = j;
+                second[count] = i;
+                count++;
+                break;
+            }
+        }
+    }
+    return count;
+}
+
 /* the books published from one year to another (both included), oldest first, for things
  * like "what do we have from the 1800s". The years can come in either order */
 int books_between(const Book books[], int total, int from, int to, int results[]) {

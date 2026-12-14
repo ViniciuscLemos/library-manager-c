@@ -96,6 +96,25 @@ static void screen_suggest(void) {
     printf("  %s, borrowed %d time(s). Option 6 borrows it.\n", b->genre[0] ? b->genre : "No genre", b->times_borrowed);
 }
 
+/* the same book typed twice, usually one with ISBN and one without after an import */
+static void screen_copies(void) {
+    int first[MAX_BOOKS], second[MAX_BOOKS];
+    int count = possible_copies(collection, book_count, first, second);
+    printf("\n--- SAME BOOK TWICE? ---\n");
+    for (int k = 0; k < count; k++) {
+        const Book *a = &collection[first[k]];
+        const Book *b = &collection[second[k]];
+        printf("  [%d] %s (ISBN %s) and [%d] %s (ISBN %s) - %s\n",
+               a->id, a->title, a->isbn[0] ? a->isbn : "none",
+               b->id, b->title, b->isbn[0] ? b->isbn : "none", a->author);
+    }
+    if (count == 0) {
+        printf("  No book shows up twice.\n");
+    } else {
+        printf("\n  A real second copy can stay. If it was typed twice, option 8 removes one.\n");
+    }
+}
+
 /* the ISBN on the back cover, typed with or without the dashes */
 static void screen_isbn(void) {
     char isbn[MAX_ISBN * 2];
@@ -173,9 +192,10 @@ int main(void) {
         printf("16. Books from a period\n");
         printf("17. Import from CSV\n");
         printf("18. Something to read\n");
+        printf("19. Same book twice?\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 18);
+        option = read_int("Choose", 0, 19);
 
         switch (option) {
             case 1:
@@ -277,6 +297,10 @@ int main(void) {
 
             case 18:
                 screen_suggest();
+                break;
+
+            case 19:
+                screen_copies();
                 break;
 
             case 0:

@@ -598,6 +598,36 @@ int possible_copies(const Book books[], int total, int first[], int second[]) {
     return count;
 }
 
+/* which details a book doesn't have. A blank (only spaces) counts as missing too */
+static int blank(const char *text) {
+    while (*text) {
+        if (!isspace((unsigned char)*text)) return 0;
+        text++;
+    }
+    return 1;
+}
+
+int missing_fields(const Book *book) {
+    int missing = 0;
+    if (blank(book->author)) missing |= MISSING_AUTHOR;
+    if (blank(book->isbn))   missing |= MISSING_ISBN;
+    if (blank(book->genre))  missing |= MISSING_GENRE;
+    if (book->year <= 0)     missing |= MISSING_YEAR;
+    return missing;
+}
+
+/*
+ * The books with something left empty, in ID order. After importing a spreadsheet where only
+ * the title was filled in, this is the list of what still needs to be typed (option 5).
+ */
+int missing_details(const Book books[], int total, int results[]) {
+    int count = 0;
+    for (int i = 0; i < total; i++) {
+        if (missing_fields(&books[i])) results[count++] = i;
+    }
+    return count;
+}
+
 /* the books published from one year to another (both included), oldest first, for things
  * like "what do we have from the 1800s". The years can come in either order */
 int books_between(const Book books[], int total, int from, int to, int results[]) {

@@ -35,6 +35,7 @@ make test
 - search by title, author or genre (ignoring case and accents, so "memorias" finds "Memórias", and with the words in any order, so "casmurro dom" finds "Dom Casmurro"), or find one book by its ISBN
 - borrow and return
 - same book twice?: books with the same title and author (ignoring case, accents and punctuation), which the ISBN check misses when one of them has no ISBN, like after importing a spreadsheet
+- books missing details: the ones with no author, ISBN, genre or year, saying which, so after importing a spreadsheet with only the titles there's a list of what's left to fill in
 - something to read: one book on the shelf now, from a genre or any, picked at random among the ones borrowed the fewest times, so it doesn't keep offering the same famous book
 - reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has, and the authors it has the most books by)
 - export everything to `library.csv`, which opens straight in Excel or Google Sheets (with the accents right)

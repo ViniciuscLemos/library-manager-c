@@ -115,6 +115,28 @@ static void screen_copies(void) {
     }
 }
 
+/* what's left empty in each book, usually after an import with only the titles */
+static void screen_missing(void) {
+    int results[MAX_BOOKS];
+    int count = missing_details(collection, book_count, results);
+    printf("\n--- BOOKS MISSING DETAILS ---\n");
+    for (int k = 0; k < count; k++) {
+        const Book *b = &collection[results[k]];
+        int missing = missing_fields(b);
+        char what[64] = "";
+        if (missing & MISSING_AUTHOR) strcat(what, ", author");
+        if (missing & MISSING_ISBN)   strcat(what, ", ISBN");
+        if (missing & MISSING_GENRE)  strcat(what, ", genre");
+        if (missing & MISSING_YEAR)   strcat(what, ", year");
+        printf("  [%d] %s - no %s\n", b->id, b->title, what + 2);
+    }
+    if (count == 0) {
+        printf("  Every book has author, ISBN, genre and year.\n");
+    } else {
+        printf("\n  %d of %d book(s). Option 5 fills them in.\n", count, book_count);
+    }
+}
+
 /* the ISBN on the back cover, typed with or without the dashes */
 static void screen_isbn(void) {
     char isbn[MAX_ISBN * 2];
@@ -193,9 +215,10 @@ int main(void) {
         printf("17. Import from CSV\n");
         printf("18. Something to read\n");
         printf("19. Same book twice?\n");
+        printf("20. Books missing details\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 19);
+        option = read_int("Choose", 0, 20);
 
         switch (option) {
             case 1:
@@ -301,6 +324,10 @@ int main(void) {
 
             case 19:
                 screen_copies();
+                break;
+
+            case 20:
+                screen_missing();
                 break;
 
             case 0:

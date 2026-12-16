@@ -268,6 +268,27 @@ static void test_possible_copies(void) {
     CHECK(first[1] == 1 && second[1] == 5);
 }
 
+static void test_missing_details(void) {
+    int total = fill();
+    int results[MAX_BOOKS];
+    /* the samples here have no ISBN and no genre */
+    CHECK(missing_fields(&collection[0]) == (MISSING_ISBN | MISSING_GENRE));
+    for (int i = 0; i < total; i++) {
+        snprintf(collection[i].isbn, MAX_ISBN, "978-%d", i);
+        snprintf(collection[i].genre, MAX_GENRE, "Novel");
+    }
+    CHECK(missing_details(collection, total, results) == 0);
+
+    /* an imported line with just the title, and one with a genre of spaces */
+    Book bare = new_book("Quincas Borba", "", 0);
+    add_book(collection, &total, &bare);
+    snprintf(collection[1].genre, MAX_GENRE, "   ");
+    CHECK(missing_details(collection, total, results) == 2);
+    CHECK(results[0] == 1 && results[1] == 3);
+    CHECK(missing_fields(&collection[1]) == MISSING_GENRE);
+    CHECK(missing_fields(&collection[3]) == (MISSING_AUTHOR | MISSING_ISBN | MISSING_GENRE | MISSING_YEAR));
+}
+
 static void test_never_borrowed(void) {
     int total = fill();
     int results[MAX_BOOKS];
@@ -405,6 +426,7 @@ int main(void) {
     test_borrowed_books();
     test_never_borrowed();
     test_possible_copies();
+    test_missing_details();
     test_books_between();
     test_isbn_taken_skips_the_book_itself();
     test_suggest_book();

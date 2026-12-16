@@ -67,6 +67,14 @@ int   borrowed_books(const Book books[], int total, int results[]);
 int   never_borrowed(const Book books[], int total, int results[]);
 int   possible_copies(const Book books[], int total, int first[], int second[]);
 int   books_between(const Book books[], int total, int from, int to, int results[]);
+
+/* what a book is missing, as bits, for the "missing details" list */
+#define MISSING_AUTHOR 1
+#define MISSING_ISBN   2
+#define MISSING_GENRE  4
+#define MISSING_YEAR   8
+int   missing_fields(const Book *book);
+int   missing_details(const Book books[], int total, int results[]);
 int   suggest_book(const Book books[], int total, const char *genre, int lucky);
 int   count_genres(const Book books[], int total, const char *genres[], int counts[]);
 int   count_authors(const Book books[], int total, const char *authors[], int counts[]);

@@ -411,6 +411,31 @@ static void test_import_csv(void) {
     CHECK(import_csv("no/such/file.csv", loaded, &again, &skipped) == -1);
 }
 
+static void test_rename_genre(void) {
+    int total = fill();
+    snprintf(collection[0].genre, MAX_GENRE, "Tech");
+    snprintf(collection[1].genre, MAX_GENRE, "romance");
+    snprintf(collection[2].genre, MAX_GENRE, "Romançe");
+
+    /* case and accents don't matter, only the genre that matches changes */
+    CHECK(rename_genre(collection, total, "ROMANCE", "Novel") == 2);
+    CHECK(strcmp(collection[1].genre, "Novel") == 0);
+    CHECK(strcmp(collection[2].genre, "Novel") == 0);
+    CHECK(strcmp(collection[0].genre, "Tech") == 0);
+
+    /* merging into a genre that already exists */
+    CHECK(rename_genre(collection, total, "novel", "Tech") == 2);
+    const char *genres[MAX_BOOKS];
+    int counts[MAX_BOOKS];
+    CHECK(count_genres(collection, total, genres, counts) == 1 && counts[0] == 3);
+
+    /* a genre nobody has, or an empty name, changes nothing */
+    CHECK(rename_genre(collection, total, "Poetry", "Poems") == 0);
+    CHECK(rename_genre(collection, total, "Tech", "") == 0);
+    CHECK(rename_genre(collection, total, "", "Tech") == 0);
+    CHECK(strcmp(collection[0].genre, "Tech") == 0);
+}
+
 int main(void) {
     test_add_generates_ids();
     test_same_isbn_is_refused();
@@ -433,6 +458,7 @@ int main(void) {
     test_count_genres();
     test_count_authors();
     test_import_csv();
+    test_rename_genre();
 
     printf("\nResult: %d check(s) passed, %d failed.\n", passed, failed);
     return failed == 0 ? 0 : 1;

@@ -115,6 +115,30 @@ static void screen_copies(void) {
     }
 }
 
+/* fixes how a genre is written in every book at once, or merges two of them */
+static void screen_rename_genre(void) {
+    const char *genres[MAX_BOOKS];
+    int counts[MAX_BOOKS];
+    int found = count_genres(collection, book_count, genres, counts);
+    printf("\n--- RENAME A GENRE ---\n");
+    if (found == 0) {
+        printf("  No book has a genre yet.\n");
+        return;
+    }
+    for (int i = 0; i < found; i++) printf("  %-22s %d\n", genres[i], counts[i]);
+
+    char from[MAX_GENRE], to[MAX_GENRE];
+    read_string("Genre to rename", from, MAX_GENRE);
+    read_string("New name (an existing genre merges both)", to, MAX_GENRE);
+    int changed = rename_genre(collection, book_count, from, to);
+    if (changed == 0) {
+        printf("Nothing changed%s.\n", to[0] == '\0' ? " (the new name was empty)" : ": no book has that genre");
+        return;
+    }
+    save_books(DB_FILE, collection, book_count);
+    printf("%d book(s) now in \"%s\".\n", changed, to);
+}
+
 /* what's left empty in each book, usually after an import with only the titles */
 static void screen_missing(void) {
     int results[MAX_BOOKS];
@@ -216,9 +240,10 @@ int main(void) {
         printf("18. Something to read\n");
         printf("19. Same book twice?\n");
         printf("20. Books missing details\n");
+        printf("21. Rename a genre\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 20);
+        option = read_int("Choose", 0, 21);
 
         switch (option) {
             case 1:
@@ -328,6 +353,10 @@ int main(void) {
 
             case 20:
                 screen_missing();
+                break;
+
+            case 21:
+                screen_rename_genre();
                 break;
 
             case 0:

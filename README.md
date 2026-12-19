@@ -36,6 +36,7 @@ make test
 - borrow and return
 - same book twice?: books with the same title and author (ignoring case, accents and punctuation), which the ISBN check misses when one of them has no ISBN, like after importing a spreadsheet
 - books missing details: the ones with no author, ISBN, genre or year, saying which, so after importing a spreadsheet with only the titles there's a list of what's left to fill in
+- rename a genre: shows the genres with how many books each, then renames one in every book at once (ignoring case and accents), so "romance", "Romance" and "Romançe" from an import become one, and typing a genre that already exists merges the two
 - something to read: one book on the shelf now, from a genre or any, picked at random among the ones borrowed the fewest times, so it doesn't keep offering the same famous book
 - reports: available books, borrowed books, the 5 most borrowed (and the ones never borrowed, oldest first) and a summary of the collection (with how many books each genre has, and the authors it has the most books by)
 - export everything to `library.csv`, which opens straight in Excel or Google Sheets (with the accents right)

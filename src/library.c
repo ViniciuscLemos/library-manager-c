@@ -757,6 +757,23 @@ int count_authors(const Book books[], int total, const char *authors[], int coun
     return count_by(books, total, author_of, authors, counts);
 }
 
+/* Every book in genre `from` goes to `to`. "Romance", "romance" and "Romançe" count as the
+ * same genre, so after an import the spelling can be fixed for all of them at once, or two
+ * genres merged ("Sci-fi" into "Science Fiction"). Returns how many books changed */
+int rename_genre(Book books[], int total, const char *from, const char *to) {
+    char wanted[MAX_GENRE * 2], current[MAX_GENRE * 2];
+    fold(wanted, sizeof wanted, from);
+    if (wanted[0] == '\0' || to[0] == '\0') return 0;
+    int changed = 0;
+    for (int i = 0; i < total; i++) {
+        fold(current, sizeof current, books[i].genre);
+        if (strcmp(current, wanted) != 0) continue;
+        snprintf(books[i].genre, MAX_GENRE, "%s", to);
+        changed++;
+    }
+    return changed;
+}
+
 void report_summary(const Book books[], int total) {
     int borrowed = 0, total_borrows = 0;
     int oldest = -1;

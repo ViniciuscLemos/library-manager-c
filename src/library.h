@@ -78,6 +78,7 @@ int   missing_details(const Book books[], int total, int results[]);
 int   suggest_book(const Book books[], int total, const char *genre, int lucky);
 int   count_genres(const Book books[], int total, const char *genres[], int counts[]);
 int   count_authors(const Book books[], int total, const char *authors[], int counts[]);
+int   genre_demand(const Book books[], int total, const char *genres[], int counts[], int borrows[], int on_shelf[]);
 int   rename_genre(Book books[], int total, const char *from, const char *to);
 void  sort_books(const Book books[], int total, SortOrder order, const Book *out[]);
 

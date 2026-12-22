@@ -757,6 +757,33 @@ int count_authors(const Book books[], int total, const char *authors[], int coun
     return count_by(books, total, author_of, authors, counts);
 }
 
+/* How wanted each genre is: its books, how many times they were borrowed in all and how many
+ * are on the shelf now. Sorted by borrows per book, because a genre with 50 books wins on
+ * the plain total even when nobody cares much for any of them. Ties keep the bigger genre
+ * first. Returns how many genres */
+int genre_demand(const Book books[], int total, const char *genres[], int counts[], int borrows[], int on_shelf[]) {
+    int found = count_genres(books, total, genres, counts);
+    for (int g = 0; g < found; g++) {
+        borrows[g] = on_shelf[g] = 0;
+        for (int i = 0; i < total; i++) {
+            /* the same comparison count_genres uses, or the borrows wouldn't match the books */
+            if (compare_ignore_case(genres[g], books[i].genre) != 0) continue;
+            borrows[g] += books[i].times_borrowed;
+            if (books[i].available) on_shelf[g]++;
+        }
+    }
+    /* insertion sort, the four arrays move together. a/b > c/d as a*d > c*b, without floats */
+    for (int g = 1; g < found; g++) {
+        for (int j = g; j > 0 && (long long)borrows[j] * counts[j - 1] > (long long)borrows[j - 1] * counts[j]; j--) {
+            const char *name = genres[j]; genres[j] = genres[j - 1]; genres[j - 1] = name;
+            int n = counts[j];   counts[j] = counts[j - 1];     counts[j - 1] = n;
+            n = borrows[j];      borrows[j] = borrows[j - 1];   borrows[j - 1] = n;
+            n = on_shelf[j];     on_shelf[j] = on_shelf[j - 1]; on_shelf[j - 1] = n;
+        }
+    }
+    return found;
+}
+
 /* Every book in genre `from` goes to `to`. "Romance", "romance" and "Romançe" count as the
  * same genre, so after an import the spelling can be fixed for all of them at once, or two
  * genres merged ("Sci-fi" into "Science Fiction"). Returns how many books changed */

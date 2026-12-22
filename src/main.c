@@ -139,6 +139,26 @@ static void screen_rename_genre(void) {
     printf("%d book(s) now in \"%s\".\n", changed, to);
 }
 
+/* which genres get borrowed the most for the books they have, to know what to buy next */
+static void screen_demand(void) {
+    const char *genres[MAX_BOOKS];
+    int counts[MAX_BOOKS], borrows[MAX_BOOKS], on_shelf[MAX_BOOKS];
+    int found = genre_demand(collection, book_count, genres, counts, borrows, on_shelf);
+    printf("\n--- GENRES BY DEMAND ---\n");
+    if (found == 0) {
+        printf("  No book has a genre yet.\n");
+        return;
+    }
+    char name[COLUMN_SIZE(22)];
+    format_column(name, "Genre", 22);
+    printf("  %s %6s %8s %9s\n", name, "Books", "Borrows", "Per book");
+    for (int i = 0; i < found; i++) {
+        format_column(name, genres[i], 22);
+        printf("  %s %6d %8d %9.1f%s\n", name, counts[i], borrows[i], (double)borrows[i] / counts[i],
+               on_shelf[i] == 0 ? "  all borrowed now" : "");
+    }
+}
+
 /* what's left empty in each book, usually after an import with only the titles */
 static void screen_missing(void) {
     int results[MAX_BOOKS];
@@ -241,9 +261,10 @@ int main(void) {
         printf("19. Same book twice?\n");
         printf("20. Books missing details\n");
         printf("21. Rename a genre\n");
+        printf("22. Genres by demand\n");
         printf(" 0. Quit\n\n");
 
-        option = read_int("Choose", 0, 21);
+        option = read_int("Choose", 0, 22);
 
         switch (option) {
             case 1:
@@ -357,6 +378,10 @@ int main(void) {
 
             case 21:
                 screen_rename_genre();
+                break;
+
+            case 22:
+                screen_demand();
                 break;
 
             case 0:

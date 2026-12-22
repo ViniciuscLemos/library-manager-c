@@ -436,6 +436,30 @@ static void test_rename_genre(void) {
     CHECK(strcmp(collection[0].genre, "Tech") == 0);
 }
 
+static void test_genre_demand(void) {
+    int total = fill();
+    const char *genres[MAX_BOOKS];
+    int counts[MAX_BOOKS], borrows[MAX_BOOKS], on_shelf[MAX_BOOKS];
+    CHECK(genre_demand(collection, total, genres, counts, borrows, on_shelf) == 0);
+
+    /* two literature books borrowed 6 times in all, one tech book borrowed 5: tech is the
+     * one in demand, 5 a book against 3 */
+    snprintf(collection[0].genre, MAX_GENRE, "Technology");
+    snprintf(collection[1].genre, MAX_GENRE, "Fiction");
+    snprintf(collection[2].genre, MAX_GENRE, "FICTION");
+    collection[0].times_borrowed = 5;
+    collection[0].available = 0;
+    collection[1].times_borrowed = 6;
+    CHECK(genre_demand(collection, total, genres, counts, borrows, on_shelf) == 2);
+    CHECK(strcmp(genres[0], "Technology") == 0 && counts[0] == 1 && borrows[0] == 5 && on_shelf[0] == 0);
+    CHECK(strcmp(genres[1], "Fiction") == 0 && counts[1] == 2 && borrows[1] == 6 && on_shelf[1] == 2);
+
+    /* the same per book: the genre with more books first */
+    collection[0].times_borrowed = 3;
+    CHECK(genre_demand(collection, total, genres, counts, borrows, on_shelf) == 2);
+    CHECK(strcmp(genres[0], "Fiction") == 0);
+}
+
 int main(void) {
     test_add_generates_ids();
     test_same_isbn_is_refused();
@@ -459,6 +483,7 @@ int main(void) {
     test_count_authors();
     test_import_csv();
     test_rename_genre();
+    test_genre_demand();
 
     printf("\nResult: %d check(s) passed, %d failed.\n", passed, failed);
     return failed == 0 ? 0 : 1;

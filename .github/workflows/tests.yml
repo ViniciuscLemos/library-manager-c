@@ -9,11 +9,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        # macos-latest is ARM only and the job kept dying in the queue with no machine
+        os: [ubuntu-latest, macos-15-intel]
         compiler: [gcc, clang]
         exclude:
           # gcc on macOS is just clang under another name
-          - os: macos-latest
+          - os: macos-15-intel
             compiler: gcc
     steps:
       - uses: actions/checkout@v7

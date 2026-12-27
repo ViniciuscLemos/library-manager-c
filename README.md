@@ -34,7 +34,7 @@ make test
 - the books from a period (from one year to another, oldest first)
 - search by title, author or genre (ignoring case and accents, so "memorias" finds "Memórias", and with the words in any order, so "casmurro dom" finds "Dom Casmurro"), or find one book by its ISBN
 - borrow and return
-- same book twice?: books with the same title and author (ignoring case, accents and punctuation), which the ISBN check misses when one of them has no ISBN, like after importing a spreadsheet
+- same book twice?: books with the same title and author (ignoring case, accents and punctuation), which the ISBN check misses when one of them has no ISBN, like after importing a spreadsheet. A pair that was typed twice can be merged on the spot: one book stays, with the details it was missing filled in from the other and the borrows of both added up (removing one by hand would lose those). If both are borrowed at the moment there really are two copies, so it doesn't merge them
 - books missing details: the ones with no author, ISBN, genre or year, saying which, so after importing a spreadsheet with only the titles there's a list of what's left to fill in
 - rename a genre: shows the genres with how many books each, then renames one in every book at once (ignoring case and accents), so "romance", "Romance" and "Romançe" from an import become one, and typing a genre that already exists merges the two
 - genres by demand: how many times each genre was borrowed for the books it has, most wanted first, and which ones have nothing on the shelf right now, to know what to buy next (by plain total, the genre with the most books always wins)

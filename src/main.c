@@ -104,14 +104,31 @@ static void screen_copies(void) {
     for (int k = 0; k < count; k++) {
         const Book *a = &collection[first[k]];
         const Book *b = &collection[second[k]];
-        printf("  [%d] %s (ISBN %s) and [%d] %s (ISBN %s) - %s\n",
-               a->id, a->title, a->isbn[0] ? a->isbn : "none",
+        printf("  %d) [%d] %s (ISBN %s) and [%d] %s (ISBN %s) - %s\n",
+               k + 1, a->id, a->title, a->isbn[0] ? a->isbn : "none",
                b->id, b->title, b->isbn[0] ? b->isbn : "none", a->author);
     }
     if (count == 0) {
         printf("  No book shows up twice.\n");
-    } else {
-        printf("\n  A real second copy can stay. If it was typed twice, option 8 removes one.\n");
+        return;
+    }
+    printf("\n  A real second copy can stay. If it was typed twice, merging keeps one book with\n"
+           "  the details and the borrows of both.\n");
+    int pick = read_int("Merge which line? (0 for none)", 0, count);
+    if (pick == 0) return;
+
+    int keep = collection[first[pick - 1]].id, extra = collection[second[pick - 1]].id;
+    int r = merge_books(collection, &book_count, keep, extra);
+    if (r == ERR_BORROWED) {
+        printf("Both are borrowed right now, so there are two copies. Nothing merged.\n");
+        return;
+    }
+    if (r == OK) save_books(DB_FILE, collection, book_count);
+    show_result(r, "Merged!");
+    const Book *b = find_by_id(collection, book_count, keep);
+    if (r == OK && b != NULL) {
+        printf("  [%d] %s - %s (%d), ISBN %s, borrowed %d time(s)\n", b->id, b->title, b->author,
+               b->year, b->isbn[0] ? b->isbn : "none", b->times_borrowed);
     }
 }
 

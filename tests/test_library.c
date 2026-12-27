@@ -268,6 +268,43 @@ static void test_possible_copies(void) {
     CHECK(first[1] == 1 && second[1] == 5);
 }
 
+static void test_merge_books(void) {
+    int total = fill();
+    /* Dom Casmurro again, from a spreadsheet: this one has the ISBN and the genre */
+    Book again = new_book("dom casmurro", "Machado de Assis", 1900);
+    snprintf(again.isbn, MAX_ISBN, "978-8535917239");
+    snprintf(again.genre, MAX_GENRE, "Literature");
+    add_book(collection, &total, &again);
+    int keep = collection[1].id, extra = collection[3].id;
+    collection[1].times_borrowed = 4;
+    borrow_book(collection, total, extra);
+
+    CHECK(merge_books(collection, &total, keep, keep) == ERR_NOT_FOUND);
+    CHECK(merge_books(collection, &total, keep, 999) == ERR_NOT_FOUND);
+    CHECK(total == 4);
+
+    CHECK(merge_books(collection, &total, keep, extra) == OK);
+    CHECK(total == 3);
+    CHECK(find_by_id(collection, total, extra) == NULL);
+    const Book *b = find_by_id(collection, total, keep);
+    CHECK(b != NULL && strcmp(b->title, "Dom Casmurro") == 0);
+    CHECK(strcmp(b->isbn, "978-8535917239") == 0 && strcmp(b->genre, "Literature") == 0);
+    CHECK(b->year == 1899);            /* what it already had stays */
+    CHECK(b->times_borrowed == 5);     /* 4 + the one of the other */
+    CHECK(b->available == 0);          /* someone still has it */
+
+    /* both out with someone: two real copies */
+    borrow_book(collection, total, collection[0].id);
+    CHECK(merge_books(collection, &total, collection[0].id, keep) == ERR_BORROWED);
+    CHECK(total == 3);
+
+    /* the one that stays can come after the other in the list */
+    return_book(collection, total, collection[0].id);
+    int last = collection[2].id;
+    CHECK(merge_books(collection, &total, last, collection[0].id) == OK);
+    CHECK(total == 2 && collection[1].id == last && collection[1].times_borrowed == 1);
+}
+
 static void test_missing_details(void) {
     int total = fill();
     int results[MAX_BOOKS];
@@ -475,6 +512,7 @@ int main(void) {
     test_borrowed_books();
     test_never_borrowed();
     test_possible_copies();
+    test_merge_books();
     test_missing_details();
     test_books_between();
     test_isbn_taken_skips_the_book_itself();

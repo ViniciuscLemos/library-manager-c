@@ -607,6 +607,28 @@ static int blank(const char *text) {
     return 1;
 }
 
+/* Turns the same book typed twice into one. The one that stays gets what it was missing from
+ * the other (author, ISBN, genre, year) and the borrows of both, which removing one by hand
+ * would lose. If either is out with someone, the one that stays is borrowed. With both out
+ * there really are two copies, so it's refused */
+int merge_books(Book books[], int *total, int keep_id, int extra_id) {
+    Book *keep = find_by_id(books, *total, keep_id);
+    Book *extra = find_by_id(books, *total, extra_id);
+    if (keep == NULL || extra == NULL || keep == extra) return ERR_NOT_FOUND;
+    if (!keep->available && !extra->available) return ERR_BORROWED;
+
+    if (blank(keep->author)) memcpy(keep->author, extra->author, sizeof keep->author);
+    if (blank(keep->isbn))   memcpy(keep->isbn, extra->isbn, sizeof keep->isbn);
+    if (blank(keep->genre))  memcpy(keep->genre, extra->genre, sizeof keep->genre);
+    if (keep->year <= 0)     keep->year = extra->year;
+    keep->times_borrowed += extra->times_borrowed;
+    if (!extra->available) {
+        keep->available = 0;
+        extra->available = 1;   /* remove_book refuses a borrowed one */
+    }
+    return remove_book(books, total, extra_id);
+}
+
 int missing_fields(const Book *book) {
     int missing = 0;
     if (blank(book->author)) missing |= MISSING_AUTHOR;

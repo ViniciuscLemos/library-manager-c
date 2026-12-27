@@ -66,6 +66,7 @@ int   contains_ignore_case(const char *text, const char *term);
 int   borrowed_books(const Book books[], int total, int results[]);
 int   never_borrowed(const Book books[], int total, int results[]);
 int   possible_copies(const Book books[], int total, int first[], int second[]);
+int   merge_books(Book books[], int *total, int keep_id, int extra_id);
 int   books_between(const Book books[], int total, int from, int to, int results[]);
 
 /* what a book is missing, as bits, for the "missing details" list */

@@ -57,6 +57,7 @@ int   add_book(Book books[], int *total, const Book *data);
 Book *find_by_id(Book books[], int total, int id);
 Book *find_by_isbn(Book books[], int total, const char *isbn);
 const Book *isbn_taken(const Book books[], int total, const char *isbn, int except_id);
+int   isbn_looks_right(const char *isbn);
 int   search_books(const Book books[], int total, SearchField field,
                    const char *term, int results[]);
 int   remove_book(Book books[], int *total, int id);
@@ -74,6 +75,7 @@ int   books_between(const Book books[], int total, int from, int to, int results
 #define MISSING_ISBN   2
 #define MISSING_GENRE  4
 #define MISSING_YEAR   8
+#define WRONG_ISBN    16   /* there is one, but with a typo in it */
 int   missing_fields(const Book *book);
 int   missing_details(const Book books[], int total, int results[]);
 int   suggest_book(const Book books[], int total, const char *genre, int lucky);

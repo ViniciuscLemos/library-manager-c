@@ -189,12 +189,15 @@ static void screen_missing(void) {
         if (missing & MISSING_ISBN)   strcat(what, ", ISBN");
         if (missing & MISSING_GENRE)  strcat(what, ", genre");
         if (missing & MISSING_YEAR)   strcat(what, ", year");
-        printf("  [%d] %s - no %s\n", b->id, b->title, what + 2);
+        printf("  [%d] %s - ", b->id, b->title);
+        if (what[0]) printf("no %s", what + 2);
+        if (missing & WRONG_ISBN) printf("%sISBN %s has a wrong digit", what[0] ? ", " : "", b->isbn);
+        printf("\n");
     }
     if (count == 0) {
-        printf("  Every book has author, ISBN, genre and year.\n");
+        printf("  Every book has author, a valid ISBN, genre and year.\n");
     } else {
-        printf("\n  %d of %d book(s). Option 5 fills them in.\n", count, book_count);
+        printf("\n  %d of %d book(s). Option 5 fixes them.\n", count, book_count);
     }
 }
 

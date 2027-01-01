@@ -226,6 +226,30 @@ static void isbn_digits(char *dest, const char *isbn) {
     dest[n] = '\0';
 }
 
+/* The last digit of an ISBN is worked out from the others, so one wrong digit or two swapped
+ * ones almost always show. Takes the 13 digit kind and the older one of 10, where the last
+ * can be an X (worth 10). Dashes and spaces don't matter, anything else does */
+int isbn_looks_right(const char *isbn) {
+    int digits[13], n = 0;
+    for (; *isbn; isbn++) {
+        unsigned char c = (unsigned char)*isbn;
+        if (c == '-' || isspace(c)) continue;
+        if (n == 13) return 0;
+        if (isdigit(c)) digits[n++] = c - '0';
+        else if (toupper(c) == 'X' && n == 9) digits[n++] = 10;
+        else return 0;
+    }
+
+    int sum = 0;
+    if (n == 10) {
+        for (int i = 0; i < 10; i++) sum += digits[i] * (10 - i);
+        return sum % 11 == 0;
+    }
+    if (n != 13 || digits[9] == 10) return 0;
+    for (int i = 0; i < 13; i++) sum += digits[i] * (i % 2 ? 3 : 1);
+    return sum % 10 == 0;
+}
+
 /* NULL when the ISBN is empty: books without one can't be compared */
 Book *find_by_isbn(Book books[], int total, const char *isbn) {
     char wanted[MAX_ISBN], other[MAX_ISBN];
@@ -411,6 +435,13 @@ int return_book(Book books[], int total, int id) {
 
 /* ---------- screens ---------- */
 
+/* asks when the ISBN looks mistyped. It can be kept: some books were printed with a wrong one */
+static int keep_isbn(const char *isbn) {
+    if (isbn_looks_right(isbn)) return 1;
+    printf("%s doesn't look like a real ISBN, maybe a digit is wrong.\n", isbn);
+    return read_int("1) Type it again  2) Keep it like this", 1, 2) == 2;
+}
+
 void screen_add(Book books[], int *total) {
     if (*total >= MAX_BOOKS) {
         printf("Library is full! Limit of %d books reached.\n", MAX_BOOKS);
@@ -428,8 +459,11 @@ void screen_add(Book books[], int *total) {
     for (;;) {
         read_string("ISBN (Enter to skip)", data.isbn, MAX_ISBN);
         const Book *same = find_by_isbn(books, *total, data.isbn);
-        if (same == NULL) break;
-        printf("There's already a book with this ISBN: [%d] %s. Type another one.\n", same->id, same->title);
+        if (same != NULL) {
+            printf("There's already a book with this ISBN: [%d] %s. Type another one.\n", same->id, same->title);
+            continue;
+        }
+        if (data.isbn[0] == '\0' || keep_isbn(data.isbn)) break;
     }
     read_string("Genre", data.genre, MAX_GENRE);
     data.year = read_int("Publication year", 1000, 2100);
@@ -465,7 +499,9 @@ void screen_edit(Book books[], int total) {
     /* the ISBN is checked before it's kept: editing used to let two books share one */
     char isbn[MAX_ISBN];
     printf("Current ISBN: %s\n", book->isbn);
-    read_string("New ISBN", isbn, MAX_ISBN);
+    do {
+        read_string("New ISBN", isbn, MAX_ISBN);
+    } while (isbn[0] && !keep_isbn(isbn));
     if (isbn[0]) {
         const Book *other = isbn_taken(books, total, isbn, book->id);
         if (other != NULL) {
@@ -633,13 +669,14 @@ int missing_fields(const Book *book) {
     int missing = 0;
     if (blank(book->author)) missing |= MISSING_AUTHOR;
     if (blank(book->isbn))   missing |= MISSING_ISBN;
+    else if (!isbn_looks_right(book->isbn)) missing |= WRONG_ISBN;
     if (blank(book->genre))  missing |= MISSING_GENRE;
     if (book->year <= 0)     missing |= MISSING_YEAR;
     return missing;
 }
 
 /*
- * The books with something left empty, in ID order. After importing a spreadsheet where only
+ * The books with something left empty or an ISBN with a typo, in ID order. After importing a spreadsheet where only
  * the title was filled in, this is the list of what still needs to be typed (option 5).
  */
 int missing_details(const Book books[], int total, int results[]) {

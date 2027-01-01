@@ -306,12 +306,13 @@ static void test_merge_books(void) {
 }
 
 static void test_missing_details(void) {
+    static const char *const isbns[] = {"978-0132350884", "978-8535917239", "85-359-0277-5"};
     int total = fill();
     int results[MAX_BOOKS];
     /* the samples here have no ISBN and no genre */
     CHECK(missing_fields(&collection[0]) == (MISSING_ISBN | MISSING_GENRE));
     for (int i = 0; i < total; i++) {
-        snprintf(collection[i].isbn, MAX_ISBN, "978-%d", i);
+        snprintf(collection[i].isbn, MAX_ISBN, "%s", isbns[i]);
         snprintf(collection[i].genre, MAX_GENRE, "Novel");
     }
     CHECK(missing_details(collection, total, results) == 0);
@@ -324,6 +325,29 @@ static void test_missing_details(void) {
     CHECK(results[0] == 1 && results[1] == 3);
     CHECK(missing_fields(&collection[1]) == MISSING_GENRE);
     CHECK(missing_fields(&collection[3]) == (MISSING_AUTHOR | MISSING_ISBN | MISSING_GENRE | MISSING_YEAR));
+
+    /* an ISBN with a digit typed wrong goes on the list too */
+    snprintf(collection[0].isbn, MAX_ISBN, "978-0132350834");
+    CHECK(missing_fields(&collection[0]) == WRONG_ISBN);
+    CHECK(missing_details(collection, total, results) == 3);
+}
+
+static void test_isbn_looks_right(void) {
+    CHECK(isbn_looks_right("978-0132350884"));
+    CHECK(isbn_looks_right(" 978 0 13 235088 4 "));
+    CHECK(isbn_looks_right("0132350882"));      /* the same book, the old 10 digit way */
+    CHECK(isbn_looks_right("0-8044-2957-X"));
+    CHECK(isbn_looks_right("080442957x"));
+
+    CHECK(!isbn_looks_right("978-0132350834"));  /* one digit wrong */
+    CHECK(!isbn_looks_right("978-0132358084"));  /* two swapped */
+    CHECK(!isbn_looks_right("0132350883"));
+    CHECK(!isbn_looks_right("978013235088"));    /* one short */
+    CHECK(!isbn_looks_right("97801323508840"));
+    CHECK(!isbn_looks_right("978-013235088X"));  /* X only ends the 10 digit one */
+    CHECK(!isbn_looks_right("X132350882"));
+    CHECK(!isbn_looks_right("unknown"));
+    CHECK(!isbn_looks_right(""));
 }
 
 static void test_never_borrowed(void) {
@@ -514,6 +538,7 @@ int main(void) {
     test_possible_copies();
     test_merge_books();
     test_missing_details();
+    test_isbn_looks_right();
     test_books_between();
     test_isbn_taken_skips_the_book_itself();
     test_suggest_book();
